@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Dmed Стационар — Aqbobek demo</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Dmed • Aqbobek</span>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="reception.html">Первичный приём</a>
+      <a href="diary.html">Дневник</a>
+      <a href="medical-record.html">Медзапись</a>
+      <a href="consultation.html">Консультация</a>
+      <a href="schedule.html">Расписание</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="panel">
+      <h2>Навигация по медкарте пациента</h2>
+      <p>Страницы повторяют структуру реального Dmed. Aqbobek AI Assistant парсит DOM, заполняет поля по голосу и ведёт врача по процессу без мыши и клавиатуры.</p>
+
+      <h3>Пациенты отделения</h3>
+      <div id="patientList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
+
+      <div class="patient-card">
+        <div class="avatar" id="activeAvatar">?</div>
+        <div>
+          <div class="name" id="activeName">—</div>
+          <div class="sub" id="activeSub">—</div>
+        </div>
+      </div>
+
+      <h3>Разделы медкарты</h3>
+      <ul>
+        <li><a href="reception.html" id="linkReception">Первичный приём</a> — главная медкарта, 7 подкатегорий (жалобы / анамнез / объективные данные / ...)</li>
+        <li><a href="diary.html" id="linkDiary">Дневниковая запись</a> — витальные показатели + текст дневника</li>
+        <li><a href="medical-record.html" id="linkMedicalRecord">Медицинская запись</a> — отдельный документ произвольного типа</li>
+        <li><a href="consultation.html" id="linkConsultation">Консультация и диагностика</a> — триаж + заключение + назначение услуги</li>
+        <li><a href="schedule.html" id="linkSchedule">Расписание процедур</a> — сетка 9 рабочих дней + отметка «Выполнено»</li>
+      </ul>
+
+      <h3>Что демонстрирует Aqbobek</h3>
+      <ol>
+        <li><b>RPA &amp; Навигация</b> — голос «открой первичный приём» → клик по ссылке</li>
+        <li><b>Гранулярность</b> — одна диктовка раскидывается по 7 табам первичного приёма</li>
+        <li><b>Умное расписание</b> — 9 дней × 30-мин слоты, проверка доступности специалиста</li>
+        <li><b>Тайм-менеджмент</b> — кнопка «Выполнено» фиксирует реальный таймстамп + дневник процедуры</li>
+      </ol>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    function renderPatientList() {
+      const list = document.getElementById('patientList');
+      list.innerHTML = '';
+      const active = window.getActivePatient();
+      window.MOCK_PATIENTS.forEach((p) => {
+        const row = document.createElement('div');
+        const isActive = p.id === active.id;
+        row.style.cssText = `display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid ${isActive ? '#10b981' : 'rgba(0,0,0,0.08)'}; border-radius:10px; cursor:pointer; background:${isActive ? 'rgba(16,185,129,0.08)' : '#fff'}; transition:0.15s;`;
+        row.innerHTML = `
+          <div class="avatar" style="background:${isActive ? '#10b981' : '#e5e7eb'}; color:${isActive ? '#fff' : '#374151'};">${p.avatar}</div>
+          <div style="flex:1;">
+            <div style="font-weight:600;">${p.name}${isActive ? ' <span style="color:#10b981; font-size:11px;">● активный</span>' : ''}</div>
+            <div style="font-size:12px; color:#6b7280;">${p.birthDate} • ${p.age} лет • ${p.sex} • ${p.diagnosis}</div>
+          </div>
+        `;
+        row.addEventListener('mouseenter', () => { if (!isActive) row.style.background = '#f9fafb'; });
+        row.addEventListener('mouseleave', () => { if (!isActive) row.style.background = '#fff'; });
+        row.addEventListener('click', () => {
+          window.setActivePatient(p.id);
+          toast(`Выбран: ${p.name}`, 'success', 1500);
+          renderPatientList();
+          window.renderPatientCard();
+        });
+        list.appendChild(row);
+      });
+      const a = document.getElementById('activeAvatar');
+      const n = document.getElementById('activeName');
+      const s = document.getElementById('activeSub');
+      if (a) a.textContent = active.avatar;
+      if (n) n.textContent = active.name;
+      if (s) s.textContent = `${active.birthDate} • ${active.age} лет • ${active.sex} • ${active.diagnosis}`;
+    }
+    renderPatientList();
+  </script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Консультация и диагностика — Dmed Стационар</title>
+  <link rel="stylesheet" href="app.css" />
+  <script src="../vendor/jquery.min.js"></script>
+  <script src="../vendor/kendo-shim.js"></script>
+  <script src="../vendor/tinymce-shim.js"></script>
+  <style>
+    .triage-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .triage-chip {
+      padding: 6px 14px; border-radius: 20px; border: 2px solid transparent;
+      cursor: pointer; font-size: 12px; font-weight: 600; color: #fff;
+      opacity: 0.55; transition: 0.2s;
+    }
+    .triage-chip.active { opacity: 1; border-color: #fff; box-shadow: 0 0 10px rgba(0,0,0,0.3); }
+    .triage-chip[data-color="green"]  { background: #16a34a; }
+    .triage-chip[data-color="yellow"] { background: #eab308; color: #1f2937; }
+    .triage-chip[data-color="red"]    { background: #dc2626; }
+    .triage-chip[data-color="black"]  { background: #1f2937; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Dmed • Aqbobek</span>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="reception.html">Первичный приём</a>
+      <a href="diary.html">Дневник</a>
+      <a href="medical-record.html">Медзапись</a>
+      <a href="consultation.html">Консультация</a>
+      <a href="schedule.html">Расписание</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="patient-card">
+      <div class="avatar">Т</div>
+      <div>
+        <div class="name">ДӘУРЕНҚЫЗЫ ТОМИРИС</div>
+        <div class="sub">08.01.2014 • 11 лет • ж • ДЦП</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="page-header">
+        <h2>Консультация и диагностика</h2>
+        <div class="meta">Назначение + триаж + заключение</div>
+      </div>
+
+      <form id="frmConsultation" novalidate>
+        <div class="form-row">
+          <label>Триаж</label>
+          <div class="field">
+            <div class="triage-row" id="ddlTriage">
+              <div class="triage-chip" data-color="green"  data-value="1">Зелёный</div>
+              <div class="triage-chip" data-color="yellow" data-value="2">Жёлтый</div>
+              <div class="triage-chip" data-color="red"    data-value="3">Красный</div>
+              <div class="triage-chip" data-color="black"  data-value="4">Чёрный</div>
+            </div>
+            <input type="hidden" id="ddlTriageValue" />
+          </div>
+        </div>
+
+        <div class="form-row"><label for="cmbMedicalForm">Форма</label><div class="field"><input id="cmbMedicalForm" required /></div></div>
+        <div class="form-row"><label for="cmbExecuteMedicalPost">Исполнитель (пост)</label><div class="field"><input id="cmbExecuteMedicalPost" required /></div></div>
+        <div class="form-row"><label for="ntbDurationMinute">Длительность, мин</label><div class="field"><input id="ntbDurationMinute" required /></div></div>
+        <div class="form-row"><label for="cmbMedicalEquipment">Оборудование</label><div class="field"><input id="cmbMedicalEquipment" /></div></div>
+        <div class="form-row"><label for="cmbPerformerService">Услуга классификатора</label><div class="field"><input id="cmbPerformerService" /></div></div>
+        <div class="form-row"><label for="cmbReasonDelay">Причина задержки</label><div class="field"><input id="cmbReasonDelay" /></div></div>
+
+        <div class="form-row">
+          <label for="tbMedicalFinal">Заключение</label>
+          <div class="field"><textarea id="tbMedicalFinal" rows="6" maxlength="3000" style="width:100%"></textarea></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btnSaveConsultation">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    $(function () {
+      // Triage как custom "dropdown" — шимим value() API для Aqbobek.
+      const triageEl = document.getElementById('ddlTriage');
+      const triageHidden = document.getElementById('ddlTriageValue');
+      triageEl.addEventListener('click', (e) => {
+        const chip = e.target.closest('.triage-chip');
+        if (!chip) return;
+        triageEl.querySelectorAll('.triage-chip').forEach((c) => c.classList.toggle('active', c === chip));
+        triageHidden.value = chip.dataset.value;
+      });
+      // Добавим ddlTriage минимальный widget-like API для адаптера
+      window._triageValue = () => triageHidden.value || null;
+      window._triageSet = (val) => {
+        const chip = triageEl.querySelector(`.triage-chip[data-value="${val}"]`);
+        if (chip) chip.click();
+      };
+
+      $('#cmbMedicalForm').kendoComboBox({
+        dataSource: mockDataSources.medicalForm,
+        dataTextField: 'Name', dataValueField: 'ID',
+      });
+      $('#cmbExecuteMedicalPost').kendoComboBox({
+        dataSource: window.MOCK_SPECIALISTS.map((s) => ({ ID: s.ID, Name: `${s.Name} (${s.Post})` })),
+        dataTextField: 'Name', dataValueField: 'ID',
+      });
+      $('#ntbDurationMinute').kendoNumericTextBox({ min: 5, max: 240, step: 5 });
+      $('#cmbMedicalEquipment').kendoComboBox({
+        dataSource: [
+          { ID: 1, Name: 'Аппарат УЗИ' },
+          { ID: 2, Name: 'ЭКГ-монитор' },
+          { ID: 3, Name: 'Кушетка массажная' },
+          { ID: 4, Name: 'Шведская стенка' },
+        ],
+        dataTextField: 'Name', dataValueField: 'ID',
+      });
+      $('#cmbPerformerService').kendoComboBox({
+        dataSource: window.MOCK_PROCEDURES.map((p) => ({ ID: p.ID, Name: p.Name })),
+        dataTextField: 'Name', dataValueField: 'ID',
+      });
+      $('#cmbReasonDelay').kendoComboBox({
+        dataSource: [
+          { ID: 1, Name: 'Нет задержки' },
+          { ID: 2, Name: 'Ожидание анализов' },
+          { ID: 3, Name: 'Технические причины' },
+        ],
+        dataTextField: 'Name', dataValueField: 'ID',
+      });
+
+      wireSaveButton({
+        button: document.getElementById('btnSaveConsultation'),
+        label: 'Консультация',
+        collect: () => ({
+          triage: window._triageValue(),
+          form: $('#cmbMedicalForm').data('kendoComboBox').value(),
+          executePost: $('#cmbExecuteMedicalPost').data('kendoComboBox').value(),
+          duration: $('#ntbDurationMinute').data('kendoNumericTextBox').value(),
+          equipment: $('#cmbMedicalEquipment').data('kendoComboBox').value(),
+          service: $('#cmbPerformerService').data('kendoComboBox').value(),
+          reasonDelay: $('#cmbReasonDelay').data('kendoComboBox').value(),
+          medicalFinal: document.getElementById('tbMedicalFinal').value,
+        }),
+      });
+    });
+  </script>
+</body>
+</html>

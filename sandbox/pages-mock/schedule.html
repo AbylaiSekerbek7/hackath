@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Расписание процедур — Dmed Стационар</title>
+  <link rel="stylesheet" href="app.css" />
+  <script src="../vendor/jquery.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Dmed • Aqbobek</span>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="reception.html">Первичный приём</a>
+      <a href="diary.html">Дневник</a>
+      <a href="medical-record.html">Медзапись</a>
+      <a href="consultation.html">Консультация</a>
+      <a href="schedule.html">Расписание</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="patient-card">
+      <div class="avatar">Т</div>
+      <div>
+        <div class="name">ДӘУРЕНҚЫЗЫ ТОМИРИС</div>
+        <div class="sub">08.01.2014 • 11 лет • ж • Курс: 9 дней</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="page-header">
+        <h2>Расписание процедур</h2>
+        <div class="meta">
+          <button class="btn" id="btnGenerate">Сгенерировать демо-расписание</button>
+          <button class="btn" id="btnClear">Очистить</button>
+          <button class="btn primary" id="btnSaveSchedule">Сохранить</button>
+        </div>
+      </div>
+
+      <div class="schedule" id="scheduleGrid"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // ─── Модель расписания ────────────────────────────────────────────────
+    const SLOT_MINUTES = 30;
+    const WORKING_START_HOUR = 9;
+    const WORKING_END_HOUR = 18;
+    const DAYS = 9;
+
+    function workdays(n, startDate = new Date()) {
+      const out = [];
+      const d = new Date(startDate);
+      d.setHours(0, 0, 0, 0);
+      while (out.length < n) {
+        const dow = d.getDay();
+        if (dow !== 0 && dow !== 6) out.push(new Date(d));
+        d.setDate(d.getDate() + 1);
+      }
+      return out;
+    }
+
+    function slotTimes() {
+      const out = [];
+      for (let h = WORKING_START_HOUR; h < WORKING_END_HOUR; h++) {
+        out.push(`${String(h).padStart(2, '0')}:00`);
+        out.push(`${String(h).padStart(2, '0')}:30`);
+      }
+      return out;
+    }
+
+    // state: key "YYYY-MM-DD|HH:MM" → { procedureId, specialistId, title, specialist, done?, doneAt?, note? }
+    const schedule = new Map();
+
+    function slotKey(date, time) {
+      const iso = date.toISOString().slice(0, 10);
+      return `${iso}|${time}`;
+    }
+
+    function render() {
+      const grid = document.getElementById('scheduleGrid');
+      const days = workdays(DAYS);
+      const times = slotTimes();
+      const fmtDay = (d) => {
+        const dow = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][d.getDay()];
+        return `${dow} ${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;
+      };
+
+      let html = '<table><thead><tr><th class="time-col">Время</th>';
+      days.forEach((d) => { html += `<th>${fmtDay(d)}</th>`; });
+      html += '</tr></thead><tbody>';
+      times.forEach((t) => {
+        html += `<tr><td class="time-col">${t}</td>`;
+        days.forEach((d) => {
+          const key = slotKey(d, t);
+          const slot = schedule.get(key);
+          if (!slot) {
+            html += `<td><div class="slot empty" data-key="${key}" data-day="${d.toISOString().slice(0,10)}" data-time="${t}">+</div></td>`;
+          } else {
+            const cls = slot.done ? 'slot done' : 'slot booked';
+            const doneBtn = slot.done
+              ? `<div><small>✓ ${slot.doneAt}</small></div>`
+              : `<button class="btn success" data-action="done" data-key="${key}">Выполнено</button>`;
+            html += `<td><div class="${cls}" data-key="${key}">
+              <div class="title">${slot.title}</div>
+              <div class="spec">${slot.specialist}</div>
+              ${doneBtn}
+              ${slot.note ? `<div class="spec">${slot.note}</div>` : ''}
+            </div></td>`;
+          }
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      grid.innerHTML = html;
+
+      grid.querySelectorAll('.slot.empty').forEach((el) => {
+        el.addEventListener('click', () => onSlotClick(el.dataset.day, el.dataset.time));
+      });
+      grid.querySelectorAll('[data-action="done"]').forEach((btn) => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); markDone(btn.dataset.key); });
+      });
+    }
+
+    function onSlotClick(dayIso, time) {
+      const procId = prompt('ID процедуры (101 ЛФК, 102 Массаж, 103 Психолог, 104 Физио, 105 Логопед):', '101');
+      if (!procId) return;
+      const proc = window.MOCK_PROCEDURES.find((p) => String(p.ID) === String(procId));
+      if (!proc) { toast('Нет такой процедуры', 'error'); return; }
+      const spec = window.MOCK_SPECIALISTS.find((s) => s.ID === proc.SpecialistID);
+      const key = `${dayIso}|${time}`;
+      schedule.set(key, {
+        procedureId: proc.ID,
+        specialistId: spec?.ID,
+        title: proc.Name,
+        specialist: spec?.Name ?? '—',
+      });
+      render();
+    }
+
+    function markDone(key) {
+      const slot = schedule.get(key);
+      if (!slot) return;
+      const note = prompt('Короткая запись о результате процедуры (Module 4 ТЗ):', 'Без особенностей, переносимость хорошая.');
+      const now = new Date();
+      slot.done = true;
+      slot.doneAt = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      slot.note = note || '';
+      schedule.set(key, slot);
+      toast(`«${slot.title}» отмечена выполненной в ${slot.doneAt}`, 'success');
+      console.log('[mock-done]', key, slot);
+      render();
+    }
+
+    // ─── Демо-генератор расписания (простейший жадный) ────────────────────
+    function generateDemo() {
+      schedule.clear();
+      const days = workdays(DAYS);
+      const procedures = window.MOCK_PROCEDURES;
+      const specialists = window.MOCK_SPECIALISTS;
+      // На каждый день по 3-4 процедуры в разное время, без конфликтов специалистов.
+      days.forEach((d, dayIdx) => {
+        const times = ['09:00','10:00','11:30','14:00','15:30'];
+        const usedSpecs = new Set();
+        times.forEach((t, i) => {
+          const proc = procedures[(dayIdx + i) % procedures.length];
+          if (usedSpecs.has(proc.SpecialistID)) return; // одно назначение в день на специалиста — для демо
+          usedSpecs.add(proc.SpecialistID);
+          const spec = specialists.find((s) => s.ID === proc.SpecialistID);
+          const key = slotKey(d, t);
+          schedule.set(key, {
+            procedureId: proc.ID,
+            specialistId: spec.ID,
+            title: proc.Name,
+            specialist: spec.Name,
+          });
+        });
+      });
+      render();
+      toast(`Расписание сгенерировано: ${schedule.size} слотов на 9 дней`, 'success');
+    }
+
+    document.getElementById('btnGenerate').addEventListener('click', generateDemo);
+    document.getElementById('btnClear').addEventListener('click', () => { schedule.clear(); render(); toast('Расписание очищено', 'info'); });
+    document.getElementById('btnSaveSchedule').addEventListener('click', () => {
+      const patient = window.getActivePatient?.();
+      const payload = {
+        patientId: patient?.id,
+        patientName: patient?.name,
+        savedAt: new Date().toISOString(),
+        slots: Array.from(schedule.entries()).map(([key, v]) => ({ key, ...v })),
+      };
+      try {
+        const store = JSON.parse(localStorage.getItem('aqbobekScheduleSaved') || '{}');
+        store[patient?.id || 'default'] = payload;
+        localStorage.setItem('aqbobekScheduleSaved', JSON.stringify(store));
+        toast(`Расписание сохранено: ${payload.slots.length} слотов`, 'success');
+        console.log('[mock-save] schedule', payload);
+      } catch (err) {
+        toast('Ошибка сохранения: ' + err.message, 'error');
+      }
+    });
+
+    // Экспорт для Aqbobek DomAdapter (Phase 3 semantic-map)
+    window.AqbobekSchedule = {
+      list: () => Array.from(schedule.entries()).map(([key, v]) => ({ key, ...v })),
+      add: (dayIso, time, procedureId) => onSlotClick(dayIso, time, procedureId),
+      markDone: markDone,
+      clear: () => { schedule.clear(); render(); },
+      bulkSet: (slots) => {
+        schedule.clear();
+        (slots || []).forEach((s) => {
+          if (!s.key || !s.title) return;
+          schedule.set(s.key, {
+            procedureId: s.procedureId,
+            specialistId: s.specialistId,
+            title: s.title,
+            specialist: s.specialist || '—',
+          });
+        });
+        render();
+        toast(`Расписание обновлено: ${schedule.size} слотов`, 'success');
+        return { ok: true, count: schedule.size };
+      },
+    };
+
+    render();
+  </script>
+</body>
+</html>

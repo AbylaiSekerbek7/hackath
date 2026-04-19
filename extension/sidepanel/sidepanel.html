@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Aqbobek</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #0a0f0d;
+      --bg-secondary: #111a16;
+      --bg-card: rgba(16, 185, 129, 0.06);
+      --bg-card-hover: rgba(16, 185, 129, 0.1);
+      --border: rgba(16, 185, 129, 0.15);
+      --border-active: rgba(16, 185, 129, 0.4);
+      --accent: #10b981;
+      --accent-light: #34d399;
+      --accent-glow: rgba(16, 185, 129, 0.25);
+      --accent-dim: #059669;
+      --text-primary: #e8f5f0;
+      --text-secondary: rgba(232, 245, 240, 0.6);
+      --text-muted: rgba(232, 245, 240, 0.35);
+      --danger: #ef4444;
+      --danger-glow: rgba(239, 68, 68, 0.25);
+      --warning: #f59e0b;
+      --success: #10b981;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--border);
+      --shadow-glow: 0 0 20px var(--accent-glow), 0 0 0 1px var(--border-active);
+      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ── Layout ──────────────────────────────────── */
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .app-header {
+      padding: 16px 16px 12px;
+      background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .logo-text {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, var(--accent-light) 0%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    #status {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #status::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    #status.warn::before {
+      background: var(--warning);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+    }
+
+    #status.err::before {
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger-glow);
+    }
+
+    /* ── Tabs ────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      padding: 0 16px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs button {
+      flex: 1;
+      padding: 10px 0;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font: 500 12px/1 'Inter', sans-serif;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .tabs button:hover {
+      color: var(--text-secondary);
+    }
+
+    .tabs button.active {
+      color: var(--accent-light);
+    }
+
+    .tabs button.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 20%;
+      right: 20%;
+      height: 2px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    /* ── Panes ───────────────────────────────────── */
+    .pane {
+      display: none;
+      padding: 16px;
+      flex: 1;
+    }
+
+    .pane.active {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* ── Section headers ─────────────────────────── */
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+    }
+
+    /* ── Cards ───────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      backdrop-filter: blur(8px);
+      transition: var(--transition);
+    }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+      box-shadow: var(--shadow-glow);
+    }
+
+    /* ── Buttons ─────────────────────────────────── */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button,
+    .btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 4px 20px var(--accent-glow);
+      filter: brightness(1.1);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--danger) 0%, #dc2626 100%);
+      border-color: var(--danger);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 2px 8px var(--danger-glow);
+    }
+
+    .btn-danger:hover {
+      box-shadow: 0 4px 20px var(--danger-glow);
+      filter: brightness(1.1);
+    }
+
+    /* ── Voice buttons ───────────────────────────── */
+    .voice-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .voice-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .voice-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 30%, rgba(0, 0, 0, 0.1) 100%);
+      opacity: 0;
+      transition: 0.3s;
+    }
+
+    .voice-btn:hover::before {
+      opacity: 1;
+    }
+
+    .voice-btn.recording {
+      animation: recordPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes recordPulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 var(--accent-glow);
+      }
+
+      50% {
+        box-shadow: 0 0 0 8px transparent;
+      }
+    }
+
+    .voice-btn.recording.btn-danger {
+      animation-name: recordPulseDanger;
+    }
+
+    @keyframes recordPulseDanger {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 var(--danger-glow);
+      }
+
+      50% {
+        box-shadow: 0 0 0 8px transparent;
+      }
+    }
+
+    /* ── Transcript ──────────────────────────────── */
+    .transcript-box {
+      font-size: 13px;
+      padding: 12px 14px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      min-height: 40px;
+      background: rgba(0, 0, 0, 0.15);
+      transition: var(--transition);
+      line-height: 1.6;
+    }
+
+    .transcript-box:not(:empty) {
+      border-color: var(--border-active);
+    }
+
+    /* ── Inputs ──────────────────────────────────── */
+    label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--text-primary);
+      font: 400 13px/1.4 'Inter', sans-serif;
+      transition: var(--transition);
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2310b981'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+    }
+
+    select option {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+
+    .field-group {
+      margin-bottom: 12px;
+    }
+
+    .key-status {
+      font-size: 11px;
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .key-status.ok {
+      color: var(--success);
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .key-status.err {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    /* ── Log ─────────────────────────────────────── */
+    #log {
+      font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      color: var(--text-secondary);
+      max-height: 45vh;
+      overflow: auto;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    #log::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #log::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    #log::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+
+    /* ── Scrollbar ───────────────────────────────── */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-active);
+    }
+
+    /* ── Footer ──────────────────────────────────── */
+    .app-footer {
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-secondary);
+    }
+
+    /* ── Page badge ──────────────────────────────── */
+    .page-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid var(--border);
+      color: var(--accent-light);
+      margin-top: 6px;
+    }
+    .page-badge.off { color: var(--text-muted); background: rgba(0,0,0,0.2); }
+    .page-badge::before { content: '●'; font-size: 8px; }
+
+    /* ── Command chips ───────────────────────────── */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .chip:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+      color: var(--text-primary);
+      transform: none;
+    }
+
+    /* ── Help card ───────────────────────────────── */
+    details.help {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: rgba(0,0,0,0.15);
+      padding: 0;
+      overflow: hidden;
+    }
+    details.help summary {
+      padding: 10px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.help summary::-webkit-details-marker { display: none; }
+    details.help summary::after { content: '▸'; color: var(--text-muted); transition: var(--transition); }
+    details.help[open] summary::after { transform: rotate(90deg); }
+    details.help .help-body {
+      padding: 4px 12px 12px;
+      font-size: 11px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+    details.help .help-body code {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--accent-light);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 10px;
+    }
+
+    /* ── Process status ──────────────────────────────── */
+    .proc-status {
+      display: none;
+      padding: 10px 14px;
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-sm);
+      background: rgba(16, 185, 129, 0.08);
+      font-size: 12px;
+      color: var(--text-primary);
+      margin-top: 12px;
+      align-items: center;
+      gap: 10px;
+    }
+    .proc-status.active { display: flex; }
+    .proc-status.err {
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.08);
+      color: var(--danger);
+    }
+    .proc-status.done {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(16, 185, 129, 0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Suggestion inbox ────────────────────────────── */
+    .inbox-toggle {
+      position: relative;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      color: var(--text-secondary);
+    }
+    .inbox-toggle .badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: var(--warning);
+      color: #000;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 0 6px;
+      font-size: 10px;
+      min-width: 16px;
+      text-align: center;
+    }
+    .inbox-list {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .inbox-list.open { display: flex; }
+    .inbox-item {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.06);
+      font-size: 11px;
+    }
+
+    /* ── Key toggle ──────────────────────────────── */
+    .key-wrap { position: relative; }
+    .key-wrap .key-toggle {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 4px 8px;
+      font-size: 11px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+    }
+    .key-wrap .key-toggle:hover {
+      background: transparent;
+      color: var(--accent-light);
+      transform: translateY(-50%);
+      box-shadow: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- HEADER -->
+    <div class="app-header">
+      <div class="logo-row">
+        <div class="logo-icon">🩺</div>
+        <span class="logo-text">Aqbobek AI</span>
+      </div>
+      <div id="status">Загрузка…</div>
+      <div id="pageBadge" class="page-badge off">Страница не распознана</div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button data-pane="main" class="active">Главная</button>
+      <button data-pane="context">Контекст</button>
+      <button data-pane="settings">Настройки</button>
+    </div>
+
+    <!-- ═══ MAIN ═══ -->
+    <div class="pane active" data-pane="main">
+
+      <div>
+        <div class="section-label">Голосовое управление</div>
+        <div class="card">
+          <div class="voice-row">
+            <button id="btnVoice" class="voice-btn btn-primary" style="flex:3">🎤 Говорите</button>
+            <button id="btnStop" class="voice-btn btn-danger" style="flex:1; display:none">■ Стоп</button>
+          </div>
+          <div id="transcript" class="transcript-box" style="margin-top: 12px;">Нажмите и диктуйте: навигация, жалобы, анамнез, расписание…</div>
+          <div id="procStatus" class="proc-status">
+            <div class="spinner" id="procSpinner"></div>
+            <div id="procText" style="flex:1">—</div>
+          </div>
+          <div class="chips" id="quickChips">
+            <span class="chip" data-cmd="открой первичный приём">→ первичный приём</span>
+            <span class="chip" data-cmd="перейди в дневник">→ дневник</span>
+            <span class="chip" data-cmd="открой консультацию">→ консультация</span>
+            <span class="chip" data-cmd="открой расписание">→ расписание</span>
+            <span class="chip" data-cmd="сгенерируй расписание на 9 дней">⚙ построить расписание</span>
+            <span class="chip" data-cmd="отметь лфк выполненной">✓ отметить ЛФК</span>
+          </div>
+          <div class="btn-row" style="margin-top:12px">
+            <button id="btnFillFromContextHero" class="btn-primary" style="flex:1" title="Заполнить форму текущей страницы на основе загруженных PDF/шаблонов">
+              📎 Заполнить из контекста
+            </button>
+          </div>
+          <div class="btn-row" style="margin-top:8px">
+            <button id="btnDialog" class="btn-primary" style="flex:2; background:#7c3aed" title="Запись диалога врач–пациент. Whisper распознает, LLM отделит мед-ответы от болтовни и заполнит первичный приём.">
+              🗣 Записать диалог с пациентом
+            </button>
+            <button id="btnDialogStop" class="btn-danger" style="flex:1; display:none">■ Завершить</button>
+          </div>
+          <div id="dialogStatus" style="margin-top:8px; font-size:12px; color:var(--text-muted); min-height:16px"></div>
+        </div>
+      </div>
+
+      <details class="help">
+        <summary>Как пользоваться</summary>
+        <div class="help-body">
+          1. Задайте <code>API key</code> во вкладке <b>Настройки</b><br/>
+          2. Откройте страницу Dmed (песочницу)<br/>
+          3. Нажмите 🎤 и диктуйте естественным языком<br/>
+          4. Проверьте превью → «Применить» или «Отмена»<br/>
+          <br/>
+          <b>Режимы голоса:</b><br/>
+          • <b>Короткое нажатие</b> — команда (Web Speech)<br/>
+          • <b>Long-press</b> — диктовка (Whisper)<br/>
+          <br/>
+          <b>Safety:</b> ни одно поле не пишется без подтверждения.
+        </div>
+      </details>
+
+      <div>
+        <div class="section-label" style="display:flex; align-items:center; justify-content:space-between">
+          <span>Подсказки ассистента</span>
+          <button id="btnInboxToggle" class="inbox-toggle" style="display:none">
+            В списке <span class="badge" id="inboxBadge">0</span>
+          </button>
+        </div>
+        <div id="suggestionBanner" style="display:none">
+          <div class="card" style="border-color:var(--warning); background:rgba(245,158,11,0.08)">
+            <div style="font-size:12px; margin-bottom:10px" id="suggestionText"></div>
+            <div class="btn-row">
+              <button id="btnSugYes" class="btn-primary">Да, сделать</button>
+              <button id="btnSugNo">Позже</button>
+            </div>
+          </div>
+        </div>
+        <div id="inboxList" class="inbox-list open"></div>
+      </div>
+
+      <div id="previewBlock" style="display:none">
+        <div class="section-label">Превью перед записью</div>
+        <div class="card">
+          <div id="previewMeta" style="font-size:11px; color:var(--text-muted); margin-bottom:8px"></div>
+          <div id="previewList" style="display:flex; flex-direction:column; gap:6px; max-height:40vh; overflow:auto"></div>
+          <div class="btn-row" style="margin-top:12px">
+            <button id="btnApply" class="btn-primary">✓ Применить</button>
+            <button id="btnCancel" class="btn-danger">✗ Отмена</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Расписание — ближайшие слоты</div>
+        <div class="card">
+          <div id="scheduleMini" style="font-size:11px; color:var(--text-secondary); min-height:20px">—</div>
+          <div class="btn-row" style="margin-top:8px">
+            <button id="btnRefreshSchedule">🔄 Обновить</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Быстрые действия</div>
+        <div class="btn-row">
+          <button id="btnSuggestTpl" class="btn-primary" title="ИИ предложит шаблон на основе диагноза пациента">✨ Шаблон по диагнозу</button>
+          <button id="btnFillFromContext" title="Заполнить текущую форму на основе загруженных PDF">📎 Заполнить из контекста</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ═══ CONTEXT ═══ -->
+    <div class="pane" data-pane="context">
+      <div class="card">
+        <div class="section-label" style="margin-bottom:12px;">Файлы-шаблоны врача</div>
+        <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px">
+          Загрузите PDF/TXT/MD — анализы, выписки, шаблоны старых историй.
+          ИИ использует их как контекст при парсинге диктовки (Модуль 5 ТЗ).
+        </p>
+        <input type="file" id="inpContextFile" accept=".pdf,.txt,.md,.json" style="margin-bottom:10px" />
+        <div id="contextStatus" style="font-size:11px; color:var(--text-secondary); min-height:14px"></div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; text-transform:none; letter-spacing:normal">
+          <input type="checkbox" id="chkContextEnabled" checked /> Использовать контекст при парсинге
+        </label>
+      </div>
+      <div class="card">
+        <div class="section-label" style="margin-bottom:12px;">Загруженные файлы</div>
+        <div id="contextList" style="display:flex; flex-direction:column; gap:6px"></div>
+      </div>
+    </div>
+
+    <!-- ═══ SETTINGS ═══ -->
+    <div class="pane" data-pane="settings">
+
+      <div class="card">
+        <div class="section-label" style="margin-bottom: 12px;">OpenAI</div>
+
+        <div class="field-group">
+          <label for="inpKey">API Key (хранится в chrome.storage.local)</label>
+          <div class="key-wrap">
+            <input type="password" id="inpKey" placeholder="sk-proj-…" autocomplete="off" />
+            <button type="button" class="key-toggle" id="btnToggleKey" title="Показать/скрыть">👁</button>
+          </div>
+          <div class="key-status" id="keyStatus"></div>
+          <div style="font-size:10px; color:var(--text-muted); margin-top:6px">
+            Ключ не покидает машину (только API-запросы к OpenAI). Получить на <span style="color:var(--accent-light)">platform.openai.com/api-keys</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="inpRouterModel">Router model</label>
+          <select id="inpRouterModel">
+            <option value="gpt-5-nano">gpt-5-nano (default, $0.05/$0.40)</option>
+            <option value="gpt-5-mini">gpt-5-mini ($0.25/$2)</option>
+            <option value="gpt-4o-mini">gpt-4o-mini ($0.15/$0.60)</option>
+            <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="inpParserModel">Parser model</label>
+          <select id="inpParserModel">
+            <option value="gpt-5-mini">gpt-5-mini (default, $0.25/$2)</option>
+            <option value="gpt-5">gpt-5 ($1.25/$10)</option>
+            <option value="gpt-4.1">gpt-4.1 ($2/$8)</option>
+            <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="inpWhisper">Whisper model</label>
+          <select id="inpWhisper">
+            <option value="whisper-1">whisper-1 (default)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="inpLang">Язык голоса</label>
+          <select id="inpLang">
+            <option value="ru-RU">Русский (ru-RU)</option>
+            <option value="kk-KZ">Қазақша (kk-KZ)</option>
+            <option value="en-US">English (en-US)</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnSaveSettings" class="btn-primary">💾 Сохранить</button>
+          <button id="btnTestKey">🔑 Проверить ключ</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Hidden log (kept for console-only dev use) -->
+    <div id="log" style="display:none"></div>
+
+    <!-- FOOTER LOG — последние события агента (компактно) -->
+    <div class="app-footer">
+      <div id="log-footer"
+        style="font-size:11px; color:var(--text-secondary); max-height:68px; overflow:auto; white-space:pre-wrap;">
+      </div>
+    </div>
+
+  </div>
+  <script src="sidepanel.js" type="module"></script>
+</body>
+
+</html>

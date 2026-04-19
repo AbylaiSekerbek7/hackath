@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>ДӘУРЕНҚЫЗЫ ТОМИРИС — Dmed Стационар • Первичный приём</title>
+  <link rel="stylesheet" href="app.css" />
+  <script src="../vendor/jquery.min.js"></script>
+  <script src="../vendor/kendo-shim.js"></script>
+  <script src="../vendor/tinymce-shim.js"></script>
+  <style>
+    .reception-layout { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
+    .reception-tabs { position: sticky; top: 70px; }
+    @media (max-width: 820px) { .reception-layout { grid-template-columns: 1fr; } .reception-tabs { position: static; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Dmed • Aqbobek</span>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="reception.html">Первичный приём</a>
+      <a href="diary.html">Дневник</a>
+      <a href="medical-record.html">Медзапись</a>
+      <a href="consultation.html">Консультация</a>
+      <a href="schedule.html">Расписание</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="patient-card">
+      <div class="avatar">Т</div>
+      <div>
+        <div class="name">ДӘУРЕНҚЫЗЫ ТОМИРИС</div>
+        <div class="sub">08.01.2014 • 11 лет • ж • ДЦП, спастическая диплегия</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="page-header">
+        <h2>Первичный приём</h2>
+        <div class="meta">Главная медкарта пациента</div>
+      </div>
+
+      <form id="frmMedicalRecord" novalidate>
+        <div class="form-row"><label for="ddlMedicalRecordType">Тип записи</label><div class="field"><input id="ddlMedicalRecordType" required /></div></div>
+        <div class="form-row"><label for="dtpMedRecRegDate">Дата регистрации</label><div class="field"><input id="dtpMedRecRegDate" required /></div></div>
+        <div class="form-row"><label for="cmbMedicalForm">Форма</label><div class="field"><input id="cmbMedicalForm" required /></div></div>
+      </form>
+
+      <div class="reception-layout" style="margin-top:14px;">
+        <nav class="reception-tabs panelbar" id="divFieldData">
+          <a href="#" class="tab active" data-id="-1">Жалобы при поступлении</a>
+          <a href="#" class="tab" data-id="-2">Анамнез заболевания</a>
+          <a href="#" class="tab" data-id="-3">Анамнез жизни</a>
+          <a href="#" class="tab" data-id="-4">Аллергологический анамнез</a>
+          <a href="#" class="tab" data-id="-5">Объективные данные</a>
+          <a href="#" class="tab" data-id="-6">Прочее</a>
+          <a href="#" class="tab" data-id="-7">Сведения об обследовании</a>
+          <a href="#" class="tab" data-id="total">Итоговая запись</a>
+        </nav>
+
+        <div>
+          <h3 id="currentTabLabel" style="margin-top:0;">Жалобы при поступлении</h3>
+          <!-- Один TinyMCE — контент меняется при клике по табу (как в реальном Dmed) -->
+          <textarea id="tinyeditor_9d541966_dd39_4839_8277_e16be5556f6c" class="tiny-target"></textarea>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn" id="btnRefuseReception">Отказ</button>
+        <button type="button" class="btn primary" id="btnSaveReception">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Хранилище контента по табам.
+    const Reception = (function () {
+      const store = {};
+      let currentTab = -1;
+
+      function getEditor() { return tinymce.get('tinyeditor_9d541966_dd39_4839_8277_e16be5556f6c'); }
+
+      function saveCurrent() {
+        const ed = getEditor();
+        if (ed) store[currentTab] = ed.getContent();
+      }
+
+      function loadTab(tabId) {
+        const ed = getEditor();
+        if (ed) ed.setContent(store[tabId] ?? '');
+      }
+
+      function onFieldDataChange(aEl, tabId) {
+        saveCurrent();
+        currentTab = tabId;
+        document.querySelectorAll('#divFieldData .tab').forEach((t) => t.classList.remove('active'));
+        aEl.classList.add('active');
+        const label = aEl.textContent.trim();
+        document.getElementById('currentTabLabel').textContent = label;
+        loadTab(tabId);
+      }
+
+      function onFieldTotalChange(aEl) {
+        saveCurrent();
+        currentTab = 'total';
+        document.querySelectorAll('#divFieldData .tab').forEach((t) => t.classList.remove('active'));
+        aEl.classList.add('active');
+        document.getElementById('currentTabLabel').textContent = 'Итоговая запись';
+        // Сводный текст: склеиваем все разделы
+        const order = [-1,-2,-3,-4,-5,-6,-7];
+        const labels = {
+          '-1':'Жалобы при поступлении','-2':'Анамнез заболевания','-3':'Анамнез жизни',
+          '-4':'Аллергологический анамнез','-5':'Объективные данные','-6':'Прочее','-7':'Сведения об обследовании'
+        };
+        const html = order.map((id) => {
+          const body = store[id];
+          if (!body) return '';
+          return `<p><b>${labels[id]}</b></p>${body}`;
+        }).filter(Boolean).join('');
+        getEditor()?.setContent(html || '<p><i>Разделы пока пусты.</i></p>');
+      }
+
+      function onSaveButtonClick() {
+        saveCurrent();
+        const filled = Object.entries(store).filter(([, v]) => v && v.trim() !== '' && v !== '<p></p>').length;
+        const total = 7;
+        window.toast(`Первичный приём сохранён: ${filled}/${total} разделов заполнено`, filled >= total ? 'success' : 'info');
+        console.log('[mock-save] Reception', {
+          type: $('#ddlMedicalRecordType').data('kendoDropDownList')?.value(),
+          regDate: $('#dtpMedRecRegDate').data('kendoMaskedDateTimePicker')?.value(),
+          form: $('#cmbMedicalForm').data('kendoComboBox')?.value(),
+          fields: store,
+        });
+      }
+
+      function getFieldData(tabId) {
+        // Текущий открытый таб — свежий контент из редактора. Остальные — из store.
+        if (String(tabId) === String(currentTab)) {
+          const ed = getEditor();
+          return ed ? ed.getContent() : store[tabId] || '';
+        }
+        return store[tabId] || '';
+      }
+
+      return { onFieldDataChange, onFieldTotalChange, onSaveButtonClick, getFieldData };
+    })();
+
+    window.Reception = Reception;
+
+    $(function () {
+      $('#ddlMedicalRecordType').kendoDropDownList({
+        dataSource: mockDataSources.medicalRecordType,
+        dataTextField: 'Name', dataValueField: 'ID',
+      });
+      $('#dtpMedRecRegDate').kendoMaskedDateTimePicker({});
+      $('#cmbMedicalForm').kendoComboBox({
+        dataSource: mockDataSources.medicalForm,
+        dataTextField: 'Name', dataValueField: 'ID',
+      });
+      $('#dtpMedRecRegDate').data('kendoMaskedDateTimePicker').value(new Date());
+      $('#ddlMedicalRecordType').data('kendoDropDownList').value(1);
+
+      document.querySelectorAll('#divFieldData .tab').forEach((a) => {
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          const tabId = a.dataset.id;
+          if (tabId === 'total') Reception.onFieldTotalChange(a);
+          else Reception.onFieldDataChange(a, parseInt(tabId, 10));
+        });
+      });
+
+      document.getElementById('btnSaveReception').addEventListener('click', Reception.onSaveButtonClick);
+      document.getElementById('btnRefuseReception').addEventListener('click', () => toast('Отказ оформлен (демо)', 'info'));
+    });
+  </script>
+</body>
+</html>

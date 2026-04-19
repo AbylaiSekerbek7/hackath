@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Дневниковая запись — Dmed Стационар</title>
+  <link rel="stylesheet" href="app.css" />
+  <script src="../vendor/jquery.min.js"></script>
+  <script src="../vendor/kendo-shim.js"></script>
+  <script src="../vendor/tinymce-shim.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Dmed • Aqbobek</span>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="reception.html">Первичный приём</a>
+      <a href="diary.html">Дневник</a>
+      <a href="medical-record.html">Медзапись</a>
+      <a href="consultation.html">Консультация</a>
+      <a href="schedule.html">Расписание</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="patient-card">
+      <div class="avatar">Т</div>
+      <div>
+        <div class="name" id="patientName">ДӘУРЕНҚЫЗЫ ТОМИРИС</div>
+        <div class="sub" id="patientSub">08.01.2014 • 11 лет • ж • ДЦП</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="page-header">
+        <h2>Дневниковая запись</h2>
+        <div class="meta">Модуль витальных показателей</div>
+      </div>
+
+      <form id="frmDiary" novalidate>
+        <div class="form-row">
+          <label for="dtRegDateTime">Дата/время записи</label>
+          <div class="field"><input id="dtRegDateTime" required /></div>
+        </div>
+
+        <h3>Витальные показатели</h3>
+        <div class="form-row"><label for="ntbTemperature">Температура, °C</label><div class="field"><input id="ntbTemperature" /></div></div>
+        <div class="form-row"><label for="ntbPulse">Пульс, уд/мин</label><div class="field"><input id="ntbPulse" /></div></div>
+        <div class="form-row"><label for="ntbTopPressure">АД систолическое, мм рт.ст.</label><div class="field"><input id="ntbTopPressure" /></div></div>
+        <div class="form-row"><label for="ntbBottomPressure">АД диастолическое, мм рт.ст.</label><div class="field"><input id="ntbBottomPressure" /></div></div>
+        <div class="form-row"><label for="ntbBreath">ЧДД, /мин</label><div class="field"><input id="ntbBreath" /></div></div>
+        <div class="form-row"><label for="ntbSaturation">Сатурация, %</label><div class="field"><input id="ntbSaturation" /></div></div>
+        <div class="form-row"><label for="ntbWeight">Вес, кг</label><div class="field"><input id="ntbWeight" /></div></div>
+        <div class="form-row"><label for="cmbResuscitationStatus">Состояние</label><div class="field"><input id="cmbResuscitationStatus" /></div></div>
+
+        <h3>Текст дневника</h3>
+        <textarea id="tinyeditor_0" class="tiny-target"></textarea>
+
+        <div class="btn-row">
+          <button type="button" class="btn" id="btnReset">Очистить</button>
+          <button type="button" class="btn primary" id="btnSaveDiary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    $(function () {
+      // Kendo-шим widgets
+      $('#dtRegDateTime').kendoMaskedDateTimePicker({});
+      ['ntbTemperature','ntbPulse','ntbTopPressure','ntbBottomPressure','ntbBreath','ntbSaturation','ntbWeight'].forEach((id) => {
+        $('#' + id).kendoNumericTextBox({ step: 0.1, min: 0 });
+      });
+      $('#cmbResuscitationStatus').kendoComboBox({
+        dataSource: mockDataSources.resuscitationStatus,
+        dataTextField: 'Name',
+        dataValueField: 'ID',
+      });
+
+      // Текущее время по умолчанию
+      $('#dtRegDateTime').data('kendoMaskedDateTimePicker').value(new Date());
+
+      wireSaveButton({
+        button: document.getElementById('btnSaveDiary'),
+        label: 'Дневниковая запись',
+        collect: () => ({
+          regDateTime: $('#dtRegDateTime').data('kendoMaskedDateTimePicker').value(),
+          temperature: $('#ntbTemperature').data('kendoNumericTextBox').value(),
+          pulse: $('#ntbPulse').data('kendoNumericTextBox').value(),
+          bpTop: $('#ntbTopPressure').data('kendoNumericTextBox').value(),
+          bpBottom: $('#ntbBottomPressure').data('kendoNumericTextBox').value(),
+          breath: $('#ntbBreath').data('kendoNumericTextBox').value(),
+          saturation: $('#ntbSaturation').data('kendoNumericTextBox').value(),
+          weight: $('#ntbWeight').data('kendoNumericTextBox').value(),
+          status: $('#cmbResuscitationStatus').data('kendoComboBox').value(),
+          text: tinymce.get('tinyeditor_0')?.getContent() || '',
+        }),
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        document.querySelectorAll('#frmDiary input').forEach((el) => {
+          const $el = $(el);
+          ['kendoNumericTextBox','kendoComboBox','kendoMaskedDateTimePicker'].forEach((role) => {
+            const w = $el.data(role);
+            if (w) w.value(null);
+          });
+        });
+        tinymce.get('tinyeditor_0')?.setContent('');
+        toast('Форма очищена', 'info', 1200);
+      });
+    });
+  </script>
+</body>
+</html>

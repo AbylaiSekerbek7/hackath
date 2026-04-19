@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "Aqbobek AI Assistant",
+  "version": "0.1.0",
+  "description": "Голосовой AI-агент для врачей реабилитационного центра Aqbobek. RPA-навигация по Dmed + гранулярное заполнение форм по голосу.",
+  "minimum_chrome_version": "116",
+
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "sidePanel"
+  ],
+
+  "host_permissions": [
+    "http://localhost:8080/*",
+    "https://*.dmed.kz/*",
+    "https://api.openai.com/*"
+  ],
+
+  "background": {
+    "service_worker": "extension/background.js",
+    "type": "module"
+  },
+
+  "action": {
+    "default_title": "Aqbobek — открыть панель"
+  },
+
+  "side_panel": {
+    "default_path": "extension/sidepanel/sidepanel.html"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost:8080/*",
+        "https://*.dmed.kz/*"
+      ],
+      "js": [
+        "extension/content/semantic-map.js",
+        "extension/content/dom-adapter.js",
+        "extension/content/fixtures.js",
+        "extension/content/persistence.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "http://localhost:8080/*",
+        "https://*.dmed.kz/*"
+      ],
+      "js": ["extension/content/content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+
+  "web_accessible_resources": [
+    {
+      "resources": ["extension/assets/*"],
+      "matches": [
+        "http://localhost:8080/*",
+        "https://*.dmed.kz/*"
+      ]
+    }
+  ]
+}
