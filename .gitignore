@@ -1,0 +1,36 @@
+# Secrets
+config/.env
+config/.env.*
+!config/.env.example
+*.pem
+*.key
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Chrome extension build artifacts
+dist/
+build/
+*.zip
+*.crx
+
+# Local Chrome profile used for testing
+chrome-profile/
+
+# Claude Code local state
+.claude/settings.local.json
